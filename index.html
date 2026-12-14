@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b4ea2" />
+  <title>SuperMarket U Tycoon — Jeu Mobile APK</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 3D SUPERMARKET INTERACTIVE VIEW (Basé sur votre visuel 3D + animations live) -->
+    <canvas id="isoCanvas"></canvas>
+
+    <!-- BANDEAU SUPÉRIEUR (Exact visuel 144581_2.jpg) -->
+    <header class="top-hud">
+      <!-- Capsule 1 : Horloge + Heure + Phase + 10 min -->
+      <div class="hud-group">
+        <div class="hud-pill hud-pill-time" id="hudPillTime">
+          <div class="clock-dial">
+            <span class="clock-tick t12"></span>
+            <span class="clock-tick t3"></span>
+            <span class="clock-tick t6"></span>
+            <span class="clock-tick t9"></span>
+            <div class="clock-hand-h" id="handH"></div>
+            <div class="clock-hand-m" id="handM"></div>
+            <div class="clock-dot"></div>
+          </div>
+          <div class="hud-col">
+            <div class="hud-time" id="hudTime">03:00</div>
+            <span class="phase-badge" id="hudPhase">PRÉPARATION</span>
+          </div>
+        </div>
+        <div class="hud-time-subpill" id="hudTimer">⏱ 10 min • J1</div>
+      </div>
+
+      <!-- Capsule 2 : Compteur d'employés -->
+      <div class="hud-pill" id="hudPillEmp">
+        <svg class="hud-svg-icon" viewBox="0 0 48 48">
+          <circle cx="32" cy="18" r="7" fill="#fbd1a7"/>
+          <path d="M25 16 Q32 8 39 16 Z" fill="#1d4ed8"/>
+          <path d="M23 39 C23 28 41 28 41 39 Z" fill="#2563eb"/>
+          <circle cx="17" cy="17" r="8.5" fill="#fde0c3" stroke="#1e3a8a" stroke-width="1"/>
+          <path d="M8 14 Q17 5 26 14 L29 15 L8 15 Z" fill="#1e40af"/>
+          <path d="M7 41 C7 27 27 27 27 41 Z" fill="#38bdf8"/>
+          <path d="M11 30 L11 41 L23 41 L23 30 L20 30 L20 34 L14 34 L14 30 Z" fill="#1d4ed8"/>
+        </svg>
+        <div class="hud-col">
+          <div class="hud-emp-num" id="hudEmpCount">5</div>
+          <div class="hud-emp-lbl">employés</div>
+        </div>
+      </div>
+
+      <!-- Capsule 3 : Argent gagné / Trésorerie -->
+      <div class="hud-pill" id="hudPillMoney">
+        <svg class="hud-svg-icon" viewBox="0 0 48 48">
+          <ellipse cx="16" cy="35" rx="10" ry="4.5" fill="#d97706"/>
+          <ellipse cx="16" cy="31" rx="10" ry="4.5" fill="#f59e0b"/>
+          <ellipse cx="16" cy="27" rx="10" ry="4.5" fill="#fbbf24"/>
+          <ellipse cx="16" cy="23" rx="10" ry="4.5" fill="#fde047" stroke="#d97706" stroke-width="1"/>
+          <ellipse cx="30" cy="37" rx="10" ry="4.5" fill="#d97706"/>
+          <ellipse cx="30" cy="33" rx="10" ry="4.5" fill="#f59e0b"/>
+          <ellipse cx="30" cy="29" rx="10" ry="4.5" fill="#fbbf24"/>
+          <ellipse cx="30" cy="25" rx="10" ry="4.5" fill="#fde047" stroke="#d97706" stroke-width="1"/>
+          <ellipse cx="28" cy="18" rx="9" ry="4" fill="#fef08a" stroke="#d97706" stroke-width="1"/>
+        </svg>
+        <div class="hud-col">
+          <div class="hud-money" id="hudMoney">4 500 €</div>
+          <div class="hud-gain" id="hudDailyGain">+0 € auj.</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- BANNER CHANTIER MANU (Apparaît uniquement quand Manu travaille) -->
+    <div class="manu-floating" id="hudManuChip">🔨 Manu en chantier...</div>
+
+    <!-- CONTRÔLES DISCRETS DE LA CARTE 3D -->
+    <div class="map-controls">
+      <button class="map-btn" id="btnSpeed" title="Vitesse de jeu">1x</button>
+      <button class="map-btn" id="btnPause" title="Pause / Reprendre">⏸️</button>
+      <button class="map-btn" id="btnLight" title="Calque Éclairage">💡</button>
+      <button class="map-btn" id="btnThermal" title="Calque Clim & Chauffage">🌡️</button>
+      <button class="map-btn" id="btnZoomIn" title="Zoom +">+</button>
+      <button class="map-btn" id="btnZoomOut" title="Zoom -">−</button>
+      <button class="map-btn" id="btnCamReset" title="Recentrer">🎯</button>
+    </div>
+
+        <!-- NAVIGATION CAMÉRA RAPIDE (Déplacement fluide sur toute la carte) -->
+    <div class="cam-strip" id="camStrip">
+      <button class="cam-chip active" data-cam="magasin">🏪 Magasin</button>
+      <button class="cam-chip" data-cam="parking">🅿️ Parking</button>
+      <button class="cam-chip" data-cam="reserve">📦 Réserve</button>
+      <button class="cam-chip" data-cam="drive">🚚 Drive</button>
+      <button class="cam-chip" data-cam="employes">☕ Perso</button>
+      <button class="cam-chip" data-cam="global">🌍 Vue globale</button>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div class="toast-wrap" id="toastWrap"></div>
+
+    <!-- ÉCRAN PLEIN ÉCRAN POUR LES 4 ONGLETS DE GESTION (Amélioration / Produits / Drive & Stock / Performance) -->
+    <section class="fullscreen-screen" id="fsScreen">
+      <div class="fs-header">
+        <button class="fs-back-btn" id="btnFsBack">↩ Magasin</button>
+        <div class="fs-title" id="fsTitle">⚙️ Amélioration</div>
+        <div class="fs-money-chip" id="fsMoney">4 500 €</div>
+      </div>
+      <div class="fs-body" id="fsBody"></div>
+    </section>
+
+    <!-- BARRE INFÉRIEURE DES 5 ONGLETS (Exact visuel 144581_2.jpg) -->
+    <nav class="bottom-nav">
+      <button class="nav-tab" data-tab="amelioration">
+        <span class="nav-badge" id="badgeAmelioration" style="display:none;">1</span>
+        <svg class="nav-tab-svg" viewBox="0 0 54 54">
+          <circle cx="24" cy="26" r="14" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5" stroke-dasharray="6 3"/>
+          <circle cx="24" cy="26" r="11" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>
+          <circle cx="24" cy="26" r="5" fill="#475569"/>
+          <path d="M36 16 L46 28 L40 28 L40 42 L32 42 L32 28 L26 28 Z" fill="#22c55e" stroke="#052e16" stroke-width="2"/>
+        </svg>
+        <span class="nav-tab-label">Amélioration</span>
+      </button>
+
+      <button class="nav-tab" data-tab="employes">
+        <svg class="nav-tab-svg" viewBox="0 0 54 54">
+          <path d="M10 49 C10 33 44 33 44 49 Z" fill="#7dd3fc" stroke="#0c4a6e" stroke-width="2"/>
+          <path d="M17 36 L17 49 L37 49 L37 36 L33 36 L33 41 L21 41 L21 36 Z" fill="#2563eb"/>
+          <circle cx="27" cy="22" r="10.5" fill="#fde0c3" stroke="#7c2d12" stroke-width="1.8"/>
+          <path d="M15 19 Q27 6 39 19 L43 20 L15 20 Z" fill="#1d4ed8" stroke="#0f172a" stroke-width="1.5"/>
+          <circle cx="23.5" cy="22" r="1.4" fill="#0f172a"/>
+          <circle cx="30.5" cy="22" r="1.4" fill="#0f172a"/>
+          <path d="M23.5 26 Q27 29.5 30.5 26" fill="none" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span class="nav-tab-label">Employés</span>
+      </button>
+
+      <button class="nav-tab" data-tab="produits">
+        <svg class="nav-tab-svg" viewBox="0 0 54 54">
+          <polygon points="10,20 27,12 44,20 44,41 27,48 10,41" fill="#d97706" stroke="#451a03" stroke-width="2"/>
+          <polygon points="10,20 27,28 27,48 10,41" fill="#b45309" stroke="#451a03" stroke-width="1.8"/>
+          <polygon points="44,20 27,28 27,48 44,41" fill="#f59e0b" stroke="#451a03" stroke-width="1.8"/>
+          <polygon points="6,15 22,8 28,18 11,24" fill="#fbbf24" stroke="#451a03" stroke-width="1.8"/>
+          <polygon points="48,15 32,8 26,18 43,24" fill="#fde68a" stroke="#451a03" stroke-width="1.8"/>
+        </svg>
+        <span class="nav-tab-label">Produits</span>
+      </button>
+
+      <button class="nav-tab" data-tab="drive">
+        <svg class="nav-tab-svg" viewBox="0 0 54 54">
+          <rect x="6" y="14" width="27" height="22" rx="3" fill="#f59e0b" stroke="#451a03" stroke-width="2"/>
+          <path d="M33 20 L44 20 L48 27 L48 36 L33 36 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>
+          <polygon points="36,22 43,22 45.5,27 36,27" fill="#38bdf8"/>
+          <circle cx="15" cy="38" r="5.5" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
+          <circle cx="40" cy="38" r="5.5" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
+        </svg>
+        <span class="nav-tab-label">Drive &amp;<br/>Stock</span>
+      </button>
+
+      <button class="nav-tab" data-tab="performance">
+        <svg class="nav-tab-svg" viewBox="0 0 54 54">
+          <rect x="10" y="32" width="9" height="14" rx="2" fill="#ef4444" stroke="#450a0a" stroke-width="1.6"/>
+          <rect x="22" y="25" width="9" height="21" rx="2" fill="#facc15" stroke="#451a03" stroke-width="1.6"/>
+          <rect x="34" y="17" width="9" height="29" rx="2" fill="#22c55e" stroke="#052e16" stroke-width="1.6"/>
+          <path d="M9 28 Q24 23 39 10" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+          <polygon points="43,7 33,9 40,17" fill="#fde047" stroke="#78350f" stroke-width="1.2"/>
+        </svg>
+        <span class="nav-tab-label">Performance</span>
+      </button>
+    </nav>
+
+    <!-- ÉCRAN PLEIN ÉCRAN EMPLOYÉS (Exact visuel 144544 / 144545 / 144546 pour CHAQUE employé) -->
+    <!-- VUE D'ENSEMBLE PLEIN ÉCRAN DES EMPLOYÉS (AVANT LA VUE INDIVIDUELLE) -->
+    <section class="emp-overview-screen" id="empOverviewScreen"></section>
+
+    <section class="emp-fullscreen" id="empFullScreen"></section>
+
+    <!-- MODALE SECONDAIRE (Catalogue Employés 📖 / Affectation Poste ☰ / Bilan Mensuel 📊) -->
+    <div class="modal-backdrop" id="sheetModalBackdrop">
+      <div class="sheet-modal" id="sheetModalContent"></div>
+    </div>
+  </div>
+
+  <!-- SCRIPTS SANS BUNDLER (100% compatible local file:// + APK Capacitor) -->
+  <script src="js/data/upgrades.js"></script>
+  <script src="js/data/employees.js"></script>
+  <script src="js/data/products.js"></script>
+  <script src="js/engine/state.js"></script>
+  <script src="js/engine/simulation.js"></script>
+  <script src="js/engine/isoRenderer.js"></script>
+  <script src="js/ui/modals.js"></script>
+  <script src="js/ui/uiManager.js"></script>
+</body>
+</html>

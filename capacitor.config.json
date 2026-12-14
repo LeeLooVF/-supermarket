@@ -1,0 +1,16 @@
+{
+  "appId": "fr.supermarketu.tycoon",
+  "appName": "SuperMarket U Tycoon",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0f294a"
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0b4ea2"
+    }
+  }
+}

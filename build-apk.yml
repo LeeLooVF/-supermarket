@@ -1,0 +1,69 @@
+name: Compiler APK Android (Capacitor)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Récupérer le dépôt GitHub
+        uses: actions/checkout@v4
+
+      - name: 2. Embarquer les 21 portraits d'employés et découper les 1 200 vignettes WebP propres
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 scripts/fetch_drive_cards.py || true
+          python3 scripts/fetch_article_planches.py || true
+          python3 scripts/build_item_sprites.py || true
+          # Supprimer les 48 grosses planches brutes une fois les 1 200 vignettes WebP créées (allège l'APK!)
+          if [ "$(ls -1 www/assets/items/*.webp 2>/dev/null | wc -l)" -ge 1000 ]; then
+            rm -f www/assets/articles/*.jpg
+          fi
+
+      - name: 3. Installer Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 4. Installer Java 17 (requis pour Gradle / Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 5. Configurer Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 6. Installer les dépendances npm
+        run: npm install
+
+      - name: 7. Générer et synchroniser le projet Android Capacitor
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: 8. Verrouiller l'orientation portrait dans AndroidManifest
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "screenOrientation" "$MANIFEST"; then
+            sed -i 's/<activity/<activity android:screenOrientation="portrait"/' "$MANIFEST"
+          fi
+
+      - name: 9. Compiler l'APK Debug avec Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: 10. Publier l'APK en Artifact téléchargeable
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuperMarketU-Tycoon-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
